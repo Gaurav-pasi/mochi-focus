@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; connect-src 'self' https://dupaqotvhlmsjfcwbdit.supabase.co wss://dupaqotvhlmsjfcwbdit.supabase.co; img-src data: blob:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Mochi · Invite only</title>
 <style id="gate-style">
 *{box-sizing:border-box}body{margin:0;background:#fcf9f3;color:#43312a;font-family:ui-rounded,'Segoe UI',sans-serif}
@@ -28,7 +28,7 @@
 const heading=document.querySelector('#gate h1')
 const description=document.querySelector('#gate p')
 async function unlock(){
- const match=location.hash.match(/^#i=([a-zA-Z0-9_-]{43})(?:&(join\/[0-9/]+))?$/)
+ const match=location.hash.match(/^#i=([a-zA-Z0-9_-]{43})(?:&(room\/[a-f0-9-]{36}|join\/[0-9/]+))?$/)
  const token=match?.[1]||history.state?.mochi
  if(!token){
   if(location.hash)heading.textContent='Incomplete invite'
