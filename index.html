@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mochi · Invite only</title>
+<style id="gate-style">
+*{box-sizing:border-box}body{margin:0;background:#fcf9f3;color:#43312a;font-family:ui-rounded,'Segoe UI',sans-serif}
+#gate{margin:auto;min-height:100svh;display:grid;place-content:center;justify-items:center;padding:28px;text-align:center}
+#gate svg{width:78px;height:78px}#gate h1{font-size:28px;letter-spacing:-.9px;margin:18px 0 10px}
+#gate p{color:#756759;font-size:16px;line-height:1.6;max-width:34ch;margin:0}
+#gate b{color:#58764f;font-size:14px;margin-top:34px}
+</style>
+</head>
+<body>
+<div id="root"><main id="gate">
+<svg viewBox="0 0 80 80" fill="none" aria-hidden="true"><circle cx="40" cy="40" r="40" fill="#e8f0df"/>
+<path d="M28 37V29a12 12 0 0 1 24 0v8" stroke="#507049" stroke-width="5" stroke-linecap="round"/>
+<rect x="20" y="33" width="40" height="30" rx="9" fill="#57734f"/><path d="M40 55c-16-9-5-19 0-12 5-7 16 3 0 12" fill="#ffefcc"/></svg>
+<h1>Invite required</h1>
+<p>Open the full invite link from a friend to join their focus room.</p>
+<b>Mochi</b>
+</main></div>
+<script type="module">
+const heading=document.querySelector('#gate h1')
+const description=document.querySelector('#gate p')
+async function unlock(){
+ const match=location.hash.match(/^#i=([a-zA-Z0-9_-]{43})(?:&(join\/[0-9/]+))?$/)
+ const token=match?.[1]||history.state?.mochi
+ if(!token){
+  if(location.hash)heading.textContent='Incomplete invite'
+  return
+ }
+ heading.textContent='Opening Mochi…'
+ description.textContent='Checking your invite on this device.'
+ try{
+  const raw=Uint8Array.from(atob(token.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0))
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+  const res=await fetch('./room.bin',{cache:'no-store',credentials:'omit'})
+  if(!res.ok)throw Error('download')
+  const data=new Uint8Array(await res.arrayBuffer())
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12))
+  const {script,css,icon}=JSON.parse(new TextDecoder().decode(bytes))
+  Object.defineProperty(globalThis,'__mochiInvite',{value:token})
+  const destination=match?(match[2]?'#'+match[2]:''):location.hash
+  const remember=()=>{
+   if(location.hash.startsWith('#i=')){location.reload();return}
+   history.replaceState({mochi:token},'',location.pathname+location.hash)
+  }
+  history.replaceState({mochi:token},'',location.pathname+destination)
+  window.addEventListener('hashchange',remember)
+  window.removeEventListener('hashchange',onInvite)
+  const style=document.createElement('style')
+  style.textContent=css
+  document.head.append(style)
+  const favicon=document.createElement('link')
+  favicon.rel='icon';favicon.href=icon;document.head.append(favicon)
+  const url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}))
+  try{await import(url)}finally{URL.revokeObjectURL(url)}
+  document.getElementById('gate-style').remove()
+ }catch(err){
+  const network=err.message==='download'||err.name==='TypeError'
+  heading.textContent=network?'Unable to open Mochi':'Invite unavailable'
+  description.textContent=network?'Check your connection and reload the page.':'Ask your friend for a new invite link.'
+ }
+}
+function onInvite(){if(location.hash.startsWith('#i='))location.reload()}
+window.addEventListener('hashchange',onInvite)
+unlock()
+</script>
+</body></html>
